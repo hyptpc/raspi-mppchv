@@ -339,6 +339,10 @@ Start or stop only the synchronization processes for this change. Restarting
 the HV controller itself can turn off serial HV outputs during hardware
 initialization.
 
+An optional [monitor2 shared DB writer](tools/shared_db_writer/README.md) is
+documented separately for operators who want to test updating the published
+SQLite files by append. Its activation is independent of incremental sync.
+
 ## Running in tmux
 
 Configure the sync destination first, then create a local launcher:
