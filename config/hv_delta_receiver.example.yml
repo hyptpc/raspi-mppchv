@@ -1,0 +1,11 @@
+# Pre-create the exchange directory on the existing share. The replica directory
+# is on monitor2's local filesystem. Bootstrap files are the existing snapshots.
+exchange_directory: /home/sks/share/monitor-tmp/hv-delta
+bootstrap_directory: /home/sks/share/monitor-tmp
+replica_directory: /home/sks/monitor_tools/hv-delta-replicas
+interval_seconds: 3
+sites:
+  hv1: raspi1_2026Nov
+  hv2: raspi2_2026Nov
+  hv3: T2_SCH_BH2_2026Nov
+  hv4: BHT_BLCVth_2026Nov

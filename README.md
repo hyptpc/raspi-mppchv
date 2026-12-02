@@ -286,6 +286,59 @@ Shell helpers select `.venv/bin/python`, then `$HOME/.venv/bin/python`, then
 the repository directory; the Python entry points are `modules.db_sync` and
 `modules.db_unlock`.
 
+### Incremental sync for HV1–HV4
+
+The controller continues recording to its own local databases. Incremental sync
+reads committed rows from those databases without importing the hardware control
+code. One sender runs on each HV host or instance, and one collector on monitor2
+handles the four sites. The existing NFS mount carries small batches and
+acknowledgements. The NFS server needs no additional service.
+
+Copy `config/hv_delta_receiver.example.yml` into a site configuration file and
+pre-create its `exchange_directory` on the mounted share. Keep
+`replica_directory` on monitor2's local filesystem and
+`bootstrap_directory` pointed at the existing, atomically published snapshots.
+The site names in the collector configuration must match the sender arguments,
+and each nonempty run suffix must match the existing controller configuration.
+
+Start the collector on monitor2 and the corresponding sender for each site:
+
+```bash
+# monitor2, one process for every configured site
+./sync_delta.sh receive --config config/config_hv_delta_receiver.yaml
+
+# HV1, with its existing controller configuration
+./sync_delta.sh send --site hv1 --config config/config_hv1.yaml \
+  --exchange-directory /home/sks/share/monitor-tmp/hv-delta
+
+# monitor2, inspect local replica IDs and record timestamps
+./sync_delta.sh status --config config/config_hv_delta_receiver.yaml
+```
+
+Use the same sender command shape for HV2, HV3, and HV4, changing the site and
+configuration file. Sender polling defaults to 10 seconds and the example
+collector polls every 3 seconds. Both support `--once` for a single pass.
+Run-specific directories under the exchange root hold one `delta.json` and one
+`ack.json` per site. Acknowledgements are published after both local SQLite
+commits. A batch can be resent after a restart and previously saved rows must
+match before the receiver advances. Sources are expected to keep IDs and rows
+stable within a run. Use a fresh suffix when starting a new run DB.
+
+The collector seeds each missing replica from its published snapshot once,
+then catches up from the sender. Confirm current IDs and compare the
+`trip_monitor` readings against all four replicas before changing its four DB
+paths together. Keep the existing snapshot sync running until that check is
+complete. The same shared database names can then be kept for slower
+compatibility publication by starting each existing snapshot helper with
+`--interval 300`. The live trip view reads the local replicas. If incremental
+sync falls behind, use the existing logger-stall indication. To revert, first
+restore the original snapshot frequency and confirm that all four snapshots have
+advanced, then restore the previous `trip_monitor` paths.
+
+Start or stop only the synchronization processes for this change. Restarting
+the HV controller itself can turn off serial HV outputs during hardware
+initialization.
+
 ## Running in tmux
 
 Configure the sync destination first, then create a local launcher:
