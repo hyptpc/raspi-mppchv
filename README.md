@@ -327,13 +327,13 @@ stable within a run. Use a fresh suffix when starting a new run DB.
 The collector seeds each missing replica from its published snapshot once,
 then catches up from the sender. Confirm current IDs and compare the
 `trip_monitor` readings against all four replicas before changing its four DB
-paths together. Keep the existing snapshot sync running until that check is
-complete. The same shared database names can then be kept for slower
-compatibility publication by starting each existing snapshot helper with
-`--interval 300`. The live trip view reads the local replicas. If incremental
-sync falls behind, use the existing logger-stall indication. To revert, first
-restore the original snapshot frequency and confirm that all four snapshots have
-advanced, then restore the previous `trip_monitor` paths.
+paths together. Keep the existing snapshot sync running with its current
+publication interval and the same shared database paths. The incremental sender
+and collector update the local replicas for the live trip view, while the
+snapshot helper continues to publish the measurement and action-log databases
+for shared consumers. If incremental sync falls behind, use the existing
+logger-stall indication. To revert, confirm that all four shared snapshots are
+current, then restore the previous `trip_monitor` paths.
 
 Start or stop only the synchronization processes for this change. Restarting
 the HV controller itself can turn off serial HV outputs during hardware
